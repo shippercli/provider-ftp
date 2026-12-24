@@ -61,6 +61,10 @@ must identify a dedicated non-root directory. A chrooted FTP account sees its
 own root as `/`. The first deployment requires an empty directory; missing
 directories are created. The provider does not adopt an existing website.
 
+Any `${VARIABLE}` in `remote_path` must be set when Shipper plans or applies a
+deployment. An unresolved one is refused instead of deploying every preview to
+the same literal directory.
+
 `local_path` defaults to `.` relative to the project's `path`. It must resolve
 inside that project. `exclude` extends the built-in exclusions using exact
 relative paths and directory prefixes, without glob patterns. Git metadata,
@@ -78,6 +82,10 @@ vendor/bin/shipper apply website --profile=production
 vendor/bin/shipper status website --profile=production
 vendor/bin/shipper destroy website --profile=production
 ```
+
+Shipper validates the configuration before every command, and FTP validation
+includes the local artifact. Keep or rebuild `local_path` before running
+`status` or `destroy` as well as `apply`.
 
 The plan inspects the local artifact without connecting to the server.
 Apply checks remote ownership, writes a deployment journal, uploads each file
