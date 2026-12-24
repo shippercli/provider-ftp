@@ -19,7 +19,7 @@ directory listings are failures, never treated as empty directories.
 
 After the first deployment, unrelated files can coexist in the root. Apply
 will not overwrite those files and destroy will preserve them. Empty parent
-directories are retained. A file-to-directory or directory-to-file layout
+directories are retained; they do not prevent a new first deployment. A file-to-directory or directory-to-file layout
 change can require manual removal of empty directories or a new deployment
 path. Deployments do not recursively delete directories.
 
@@ -33,7 +33,7 @@ temporary names under the deployment root, which destroy also removes.
 
 If the first journal write completed but its rename was interrupted, a valid
 matching journal in `.shipper-ftp-state.tmp` is recognized when it is the only
-entry in the deployment directory. A truncated or invalid initial journal
+file in the deployment directory. A truncated or invalid initial journal
 requires inspection and manual cleanup before retrying. Do not remove a
 manifest from an existing deployment to bypass ownership checks.
 

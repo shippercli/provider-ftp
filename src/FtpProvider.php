@@ -76,7 +76,7 @@ final class FtpProvider implements DeploymentProviderInterface, DeploymentStatus
             $root = $settings['remote_path'];
             $this->locate($root, true);
             $old = $this->manifest($root, $project, $profile);
-            if ($old === null && $this->remote()->listing($root) !== []) {
+            if ($old === null && $this->containsFiles($root)) {
                 throw new \RuntimeException('First FTP deployment requires an empty dedicated remote directory.');
             }
             $previous = $old['files'] ?? [];
@@ -332,6 +332,25 @@ final class FtpProvider implements DeploymentProviderInterface, DeploymentStatus
         return true;
     }
 
+    /** Destroy keeps directories, so a tree of empty directories still counts as an unused target. */
+    private function containsFiles(string $directory, ?string $ignore = null): bool
+    {
+        $entries = $this->remote()->listing($directory);
+        if ($ignore !== null) {
+            unset($entries[$ignore]);
+        }
+        if (in_array('file', $entries, true)) {
+            return true;
+        }
+        foreach (array_keys($entries) as $name) {
+            if ($this->containsFiles($directory.'/'.$name)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function fileType(string $root, string $file): ?string
     {
         $parent = dirname($root.'/'.$file);
@@ -352,7 +371,8 @@ final class FtpProvider implements DeploymentProviderInterface, DeploymentStatus
         $entries = $this->remote()->listing($root);
         $name = self::MANIFEST;
         // Recover the first journal if its atomic rename was interrupted before any app upload.
-        if (! isset($entries[$name]) && $entries === ['.shipper-ftp-state.tmp' => 'file']) {
+        if (! isset($entries[$name]) && ($entries['.shipper-ftp-state.tmp'] ?? null) === 'file'
+            && ! $this->containsFiles($root, '.shipper-ftp-state.tmp')) {
             $name = '.shipper-ftp-state.tmp';
         }
         $type = $entries[$name] ?? null;

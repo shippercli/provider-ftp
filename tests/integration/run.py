@@ -120,6 +120,12 @@ with tempfile.TemporaryDirectory(prefix="shipper-ftp-") as temporary:
         assert not (root / "site/123").exists()
         assert not (root / "site/space name.txt").exists()
         assert not (root / "site/.shipper-ftp.json").exists()
+        # Destroy keeps empty directories; they must not block the next first deployment.
+        (root / "site/customer.txt").unlink()
+        assert (root / "site/assets").is_dir()
+        run_client(config, source, "apply")
+        assert (root / "site/assets/new.txt").read_text() == "new asset"
+        run_client(config, source, "destroy")
         server.close_all()
         thread.join(timeout=5)
         print(protocol.upper() + " lifecycle verified against real server files.")
