@@ -56,7 +56,7 @@ final class FtpProvider implements DeploymentProviderInterface, DeploymentStatus
 
     public function plan(object $project, object $profile): array
     {
-        $settings = $this->settings($project, $profile);
+        $settings = $this->deployableSettings($project, $profile);
         $files = $this->source($project, $profile);
 
         return [
@@ -71,7 +71,7 @@ final class FtpProvider implements DeploymentProviderInterface, DeploymentStatus
     public function apply(object $project, object $profile): bool
     {
         return $this->operation(function () use ($project, $profile): void {
-            $settings = $this->settings($project, $profile);
+            $settings = $this->deployableSettings($project, $profile);
             $source = $this->source($project, $profile);
             $root = $settings['remote_path'];
             $this->locate($root, true);
@@ -162,6 +162,17 @@ final class FtpProvider implements DeploymentProviderInterface, DeploymentStatus
         }
     }
 
+    /** Not part of validate(): "shipper validate" checks preview profiles without their pull request variables. */
+    private function deployableSettings(object $project, object $profile): array
+    {
+        $settings = $this->settings($project, $profile);
+        if (preg_match('/\$\{[A-Z_][A-Z0-9_]*\}/', $settings['remote_path'])) {
+            throw new \InvalidArgumentException('FTP remote_path contains an unresolved environment variable.');
+        }
+
+        return $settings;
+    }
+
     private function settings(object $project, object $profile): array
     {
         $allowed = ['host', 'port', 'username', 'password', 'protocol', 'timeout', 'ca_file'];
@@ -236,7 +247,7 @@ final class FtpProvider implements DeploymentProviderInterface, DeploymentStatus
             }
         }
 
-        return $settings + ['local_path' => '.', 'exclude' => []];
+        return ['local_path' => $settings['local_path'] ?? '.', 'exclude' => $exclude] + $settings;
     }
 
     /** @return array<string, string> relative remote name to local filename */

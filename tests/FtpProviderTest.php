@@ -276,6 +276,26 @@ final class FtpProviderTest extends TestCase
         self::assertSame(['.well-known/security.txt', 'index.html'], $this->manifest()['files']);
     }
 
+    public function test_refuses_to_deploy_to_a_path_with_an_unresolved_variable(): void
+    {
+        $profile = $this->profile(['remote_path' => '/previews/pr-${GITHUB_PR_NUMBER}']);
+        // Preview profiles stay valid outside a pull request job.
+        self::assertSame([], $this->provider->validate($this->project(), $profile));
+        self::assertFalse($this->provider->apply($this->project(), $profile));
+        self::assertStringContainsString('unresolved environment variable', $this->provider->getLastError());
+        self::assertSame([], $this->remote->calls);
+        $this->expectExceptionMessage('unresolved environment variable');
+        $this->provider->plan($this->project(), $profile);
+    }
+
+    public function test_blank_exclude_key_means_no_extra_exclusions(): void
+    {
+        $profile = $this->profile(['exclude' => null, 'local_path' => null]);
+        self::assertSame([], $this->provider->validate($this->project(), $profile));
+        self::assertTrue($this->provider->apply($this->project(), $profile), $this->provider->getLastError());
+        self::assertSame(['index.html'], $this->manifest()['files']);
+    }
+
     public function test_local_artifact_subdirectory_does_not_upload_project_root_files(): void
     {
         $this->local('dist/index.html', 'built artifact');
