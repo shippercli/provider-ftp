@@ -79,6 +79,29 @@ final class FtpProviderTest extends TestCase
         self::assertSame($before, $this->remote->files);
     }
 
+    public function test_deploys_again_after_destroy_leaves_empty_asset_directories(): void
+    {
+        $this->local('assets/css/site.css', 'body {}');
+        $this->assertApplied();
+        self::assertTrue($this->provider->destroy($this->project(), $this->profile()), $this->provider->getLastError());
+        self::assertSame([], $this->remote->files);
+        self::assertArrayHasKey('/sites/demo/assets/css', $this->remote->directories);
+        $this->failOnce('rename', '/sites/demo/.shipper-ftp.json');
+        self::assertFalse($this->provider->apply($this->project(), $this->profile()));
+        self::assertSame('Simulated transport failure.', $this->provider->getLastError());
+        $this->assertApplied();
+        self::assertSame('body {}', $this->remote->files['/sites/demo/assets/css/site.css']);
+    }
+
+    public function test_initial_deployment_refuses_a_file_nested_below_directories(): void
+    {
+        $this->remote->put('/sites/demo/uploads/2026/photo.jpg', 'customer photo');
+        $before = $this->remote->files;
+        self::assertFalse($this->provider->apply($this->project(), $this->profile()));
+        self::assertStringContainsString('empty dedicated', $this->provider->getLastError());
+        self::assertSame($before, $this->remote->files);
+    }
+
     public function test_other_project_cannot_apply_destroy_or_read_owned_deployment(): void
     {
         $this->assertApplied();

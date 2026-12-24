@@ -58,8 +58,9 @@ transport, including plaintext credentials.
 
 `remote_path` is absolute within the FTP account's filesystem namespace. It
 must identify a dedicated non-root directory. A chrooted FTP account sees its
-own root as `/`. The first deployment requires an empty directory; missing
-directories are created. The provider does not adopt an existing website.
+own root as `/`. The first deployment requires a directory without any files,
+including in subdirectories; empty subdirectories left by an earlier destroy
+are accepted and missing directories are created. The provider does not adopt an existing website.
 
 `local_path` defaults to `.` relative to the project's `path`. It must resolve
 inside that project. `exclude` extends the built-in exclusions using exact
